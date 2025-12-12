@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-
 use App\Models\News;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Auth;
 
 class NewsController extends Controller
 {
@@ -19,10 +19,11 @@ class NewsController extends Controller
     public function index()
     {
         $news = News::with('user')->latest()->paginate(10);
+
         return response()->json([
             'success' => true,
             'message' => 'List Data News',
-            'data' => $news
+            'data' => $news,
         ]);
 
     }
@@ -42,12 +43,12 @@ class NewsController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Silahkan Isi Bidang Yang Kosong',
-                'data' => $validator->errors()
+                'data' => $validator->errors(),
             ], 400);
         }
 
         $image = $request->file('image');
-        $image->storeAs('public/news', $image->hashName());
+        $image->storeAs('news', $image->hashName(), 'public');
 
         $news = News::create([
             'title' => $request->title,
@@ -61,7 +62,7 @@ class NewsController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'News Berhasil Disimpan!',
-                'data' => $news
+                'data' => $news,
             ], 201);
         }
 
@@ -82,7 +83,7 @@ class NewsController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Detail Data News',
-                'data' => $news
+                'data' => $news,
             ], 200);
         }
 
@@ -111,18 +112,18 @@ class NewsController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Silahkan Isi Bidang Yang Kosong',
-                'data' => $validator->errors()
+                'data' => $validator->errors(),
             ], 400);
         }
 
         if ($request->hasFile('image')) {
 
-            //upload new image
+            // upload new image
             $image = $request->file('image');
-            $image->storeAs('public/news', $image->hashName());
+            $image->storeAs('news', $image->hashName(), 'public');
 
-            //delete old image
-            Storage::delete('public/news/' . $news->image);
+            // delete old image
+            Storage::disk('public')->delete('news/' . $news->image);
 
             $news->update([
                 'title' => $request->title,
@@ -143,7 +144,7 @@ class NewsController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'News Berhasil Diupdate!',
-            'data' => $news
+            'data' => $news,
         ], 200);
     }
 
@@ -156,12 +157,27 @@ class NewsController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        Storage::delete('public/news/' . $news->image);
+        Storage::disk('public')->delete('news/' . $news->image);
         $news->delete();
 
         return response()->json([
             'success' => true,
             'message' => 'News Berhasil Dihapus!',
         ], 200);
+    }
+
+    /**
+     * Get the image from storage.
+     */
+    public function getImage($filename)
+    {
+        $path = 'news/' . $filename;
+        $disk = Storage::disk('public');
+
+        if (!$disk->exists($path)) {
+            return response()->json(['message' => 'Image not found'], 404);
+        }
+
+        return redirect('/storage/news/' . $filename);
     }
 }

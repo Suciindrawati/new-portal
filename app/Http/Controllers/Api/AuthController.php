@@ -3,12 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-
-
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
@@ -25,7 +22,7 @@ class AuthController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Ada kesalahan',
-                'data' => $validator->errors()
+                'data' => $validator->errors(),
             ]);
         }
 
@@ -39,7 +36,7 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Sukses register',
-            'data' => $success
+            'data' => $success,
         ]);
     }
 
@@ -54,13 +51,13 @@ class AuthController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Login sukses',
-                'data' => $success
+                'data' => $success,
             ]);
         } else {
             return response()->json([
                 'success' => false,
                 'message' => 'Cek email dan password lagi',
-                'data' => null
+                'data' => null,
             ]);
         }
     }
@@ -68,9 +65,39 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         $request->user()->token()->revoke();
+
         return response()->json([
             'success' => true,
             'message' => 'Logout sukses',
+        ]);
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $user = Auth::user();
+        /** @var \App\Models\User $user */
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal',
+                'data' => $validator->errors(),
+            ], 400);
+        }
+
+        $user->update([
+            'name' => $request->name,
+            'email' => $request->email,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profil berhasil diupdate',
+            'data' => $user,
         ]);
     }
 }

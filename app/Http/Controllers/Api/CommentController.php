@@ -3,25 +3,31 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-
 use App\Models\Comment;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class CommentController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         // Comments are usually fetched via News, but we can list them if needed
-        $comments = Comment::with('user')->latest()->paginate(10);
+        $query = Comment::with('user')->latest();
+
+        if ($request->has('news_id')) {
+            $query->where('news_id', $request->news_id);
+        }
+
+        $comments = $query->paginate(10);
+
         return response()->json([
             'success' => true,
             'message' => 'List Data Comment',
-            'data' => $comments
+            'data' => $comments,
         ]);
     }
 
@@ -39,7 +45,7 @@ class CommentController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Silahkan Isi Bidang Yang Kosong',
-                'data' => $validator->errors()
+                'data' => $validator->errors(),
             ], 400);
         }
 
@@ -50,10 +56,11 @@ class CommentController extends Controller
         ]);
 
         if ($comment) {
+            $comment->load('user');
             return response()->json([
                 'success' => true,
                 'message' => 'Comment Berhasil Disimpan!',
-                'data' => $comment
+                'data' => $comment,
             ], 201);
         }
 
@@ -88,7 +95,7 @@ class CommentController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Silahkan Isi Bidang Yang Kosong',
-                'data' => $validator->errors()
+                'data' => $validator->errors(),
             ], 400);
         }
 
@@ -96,10 +103,12 @@ class CommentController extends Controller
             'content' => $request->input('content'),
         ]);
 
+        $comment->load('user');
+
         return response()->json([
             'success' => true,
             'message' => 'Comment Berhasil Diupdate!',
-            'data' => $comment
+            'data' => $comment,
         ], 200);
     }
 
